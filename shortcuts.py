@@ -1,7 +1,7 @@
-"""Kontrak seluruh fungsi bersama MBG (Maba Butuh Gizi).
+"""Kumpulan fungsi bersama MBG (Maba Butuh Gizi).
 
-Isi setiap fungsi masih berupa placeholder. Anggota tinggal mengisi logika
-di dalam fungsi yang menjadi tanggung jawab task-nya masing-masing.
+Seluruh halaman, validasi, dan pembantu alur ada di sini. Spesifikasi tiap
+task tersimpan di folder `task/<nama anggota>/`.
 """
 
 from database import database  # mengambil daftar data makanan dari file database.py
@@ -9,6 +9,7 @@ import random
 counter = 0
 urutan = ["Pertama", "Kedua", "Ketiga"]
 daftar_pertimbangan = ["Lokasi", "Harga", "Isi Piring"]
+makanan_lucky_terpilih = None
 
 
 def reset_state() -> None:
@@ -16,6 +17,63 @@ def reset_state() -> None:
 
     Return: None.
     """
+    global counter, urutan, daftar_pertimbangan, makanan_lucky_terpilih
+    counter = 0
+    urutan = ["Pertama", "Kedua", "Ketiga"]
+    daftar_pertimbangan = ["Lokasi", "Harga", "Isi Piring"]
+    makanan_lucky_terpilih = None
+
+
+def jeda_halaman() -> None:
+    """Berikan satu baris kosong sebagai pemisah antar halaman.
+
+    Return: None.
+    """
+    print()
+
+
+def tampilkan_header(judul: str) -> None:
+    """Cetak judul halaman yang sejajar di tengah garis pembatas.
+
+    Return: None.
+    """
+    garis = "=" * 27
+    jeda_halaman()
+    print(garis)
+    print(f"{judul:^{len(garis)}}")
+    print(garis + "\n")
+
+
+def konfirmasi_keluar(nama_halaman: str = "") -> bool:
+    """Tanyakan konfirmasi sebelum keluar dari halaman atau dari program.
+
+    Return: True jika user yakin keluar, False jika user ingin tetap tinggal.
+    """
+    tampilkan_header("Konfirmasi Keluar")
+    if nama_halaman:
+        print(f"Anda akan keluar dari halaman {nama_halaman}.\n")
+    else:
+        print("Anda akan keluar dari program.\n")
+
+    while True:
+        jawaban = input("⚠️ Apakah Anda yakin ingin keluar (Y/N) ? ").strip().upper()
+        if jawaban == "Y":
+            return True
+        if jawaban == "N":
+            return False
+        print("❌ Pilihan harus berupa Y/N!")
+
+
+def kembalikan_pertimbangan(pertimbangan: str) -> None:
+    """Pasang kembali pertimbangan yang dibatalkan saat user memilih Kembali.
+
+    Return: None.
+    """
+    global counter
+    urutan_asli = ["Lokasi", "Harga", "Isi Piring"]
+    posisi = min(urutan_asli.index(pertimbangan), len(daftar_pertimbangan))
+    daftar_pertimbangan.insert(posisi, pertimbangan)
+    counter = max(counter - 1, 0)
 
 
 def validasi_pilihan(a: int, b: int) -> bool:
@@ -31,10 +89,7 @@ def home_page() -> int:
     Return: pilihan (1 = rekomendasi, 2 = I'm Feeling Lucky, 3 = Exit).
     """
 
-    print("===========================")
-    print("MBG (MABA BUTUH GIZI)")
-    print("===========================")
-    print()
+    tampilkan_header("MBG (MABA BUTUH GIZI)")
     print("Selamat Datang di MBG!")
     print()
     print("1. Berikan Rekomendasi Makanan")
@@ -47,8 +102,9 @@ def home_page() -> int:
             pilihan = int(input("Masukkan pilihan (1-3) = "))
             if validasi_pilihan(pilihan, 3):
                 return pilihan
+            print("❌ Pilihan di luar rentang! Masukkan angka 1-3.\n")
         except ValueError:  # alternatif untuk input di luar range yang tidak valid
-            print("Pilihan harus berupa angka 1-3")
+            print("❌ Pilihan harus berupa angka 1-3.\n")
 
 
 def berikan_rekomendasi_makanan() -> str:
@@ -66,9 +122,7 @@ def berikan_rekomendasi_makanan() -> str:
     opsi_kembali = len(daftar_pertimbangan) + 1
 
     while True:
-        print("===========================")
-        print("Berikan Rekomendasi Makanan")
-        print("===========================\n")
+        tampilkan_header("Berikan Rekomendasi Makanan")
         print(f"Pilihlah Pertimbangan {label_urutan} Anda")
 
         # Tampilkan daftar pertimbangan yang tersisa mulai dari nomor 1
@@ -83,13 +137,13 @@ def berikan_rekomendasi_makanan() -> str:
             pilihan = int(
                 input(f"Masukkan pilihan (1-{opsi_kembali}) = ").strip())
         except ValueError:
-            print(f"Pilihan harus berupa angka 1-{opsi_kembali}.\n")
+            print(f"❌ Pilihan harus berupa angka 1-{opsi_kembali}.\n")
             continue
 
         # Validasi rentang 1 sampai opsi_kembali (termasuk Kembali)
         if not validasi_pilihan(pilihan, opsi_kembali):
             print(
-                f"Pilihan di luar rentang! Masukkan angka 1-{opsi_kembali}.\n")
+                f"❌ Pilihan di luar rentang! Masukkan angka 1-{opsi_kembali}.\n")
             continue
 
         # Jika user memilih opsi terakhir (Kembali)
@@ -110,6 +164,34 @@ def penentuan_lokasi() -> str | None:
 
     Return: nama lokasi yang dipilih, atau None jika user memilih Kembali.
     """
+    daftar_lokasi: list[str] = []
+    for item in database:
+        if item[1] not in daftar_lokasi:
+            daftar_lokasi.append(item[1])
+
+    opsi_kembali = len(daftar_lokasi) + 1
+
+    tampilkan_header("Penentuan Lokasi")
+    print("Pilihlah Lokasi Kantin yang Ingin Dituju")
+    for no_urut, lokasi in enumerate(daftar_lokasi, start=1):
+        print(f"{no_urut}. {lokasi}")
+    print(f"{opsi_kembali}. Kembali\n")
+
+    while True:
+        teks = input(f"Masukkan pilihan (1-{opsi_kembali}) = ").strip()
+        if not teks.isdigit():
+            print(f"❌ Input tidak valid! Masukkan angka 1-{opsi_kembali}.\n")
+            continue
+
+        pilihan = int(teks)
+        if not validasi_pilihan(pilihan, opsi_kembali):
+            print(
+                f"❌ Pilihan di luar rentang! Masukkan angka 1-{opsi_kembali}.\n")
+            continue
+
+        if pilihan == opsi_kembali:
+            return None
+        return daftar_lokasi[pilihan - 1]
 
 
 def check_lokasi(lokasi: str, data: list) -> list:
@@ -129,9 +211,7 @@ def penentuan_harga() -> int | None:
 
     Return: nomor rentang 1-6, atau None jika user memilih Kembali.
     """
-    print("===========================")
-    print("     Penentuan Harga")
-    print("===========================\n")
+    tampilkan_header("Penentuan Harga")
     print("1. < 10.000")
     print("2. 10.000 - < 15.000")
     print("3. 15.000 - < 20.000")
@@ -153,7 +233,7 @@ def penentuan_harga() -> int | None:
                 return pilihan  # Mengembalikan nomor rentang 1-6
 
         # Ditampilkan jika bukan angka atau di luar 1-7, lalu loop ulang
-        print("Input tidak valid! Masukkan angka 1-7.")
+        print("❌ Input tidak valid! Masukkan angka 1-7.")
 
 
 def check_harga(rentang: int, data: list) -> list:
@@ -191,10 +271,7 @@ def penentuan_isi_piring() -> list[int] | None:
     user memilih Kembali.
     """
     while True:
-        print("===========================")
-        print("   Penentuan Isi Piring")
-        print("===========================")
-        print()
+        tampilkan_header("Penentuan Isi Piring")
         print("Pilihlah Isi Piringmu (Bisa Multiple)")
         print("1. Nasi")
         print("2. Protein hewani")
@@ -206,7 +283,7 @@ def penentuan_isi_piring() -> list[int] | None:
         # Baca input dan tolak jika kosong
         teks = input("Masukkan pilihan (1-5) = ").strip()
         if teks == "":
-            print("Input tidak boleh kosong! Masukkan angka 1-5.\n")
+            print("❌ Input tidak boleh kosong! Masukkan angka 1-5.\n")
             continue
 
         # Validasi setiap nomor: harus angka, rentang 1-5, dan tidak duplikat
@@ -231,13 +308,13 @@ def penentuan_isi_piring() -> list[int] | None:
             pilihan_user.append(angka)
 
         if not valid:
-            print("Input tidak valid! Masukkan angka 1-5 tanpa duplikasi.\n")
+            print("❌ Input tidak valid! Masukkan angka 1-5 tanpa duplikasi.\n")
             continue
 
         # opsi 5 (Kembali): kembalikan None jika berdiri sendiri
         if 5 in pilihan_user:
             if len(pilihan_user) > 1:
-                print("Pilihan 5 (Kembali) tidak boleh digabung dengan pilihan lain.\n")
+                print("❌ Pilihan 5 (Kembali) tidak boleh digabung dengan pilihan lain.\n")
                 continue
             return None
 
@@ -275,11 +352,12 @@ def menampilkan_makanan(daftar_makanan: list) -> None:
 
     Return: None.
     """
-    for i in range(len(daftar_makanan)):
-        print(f"{i+1}. Nama makanan : {daftar_makanan[i][2]}")
-        print(f"     Harga         : {daftar_makanan[i][3]}")
-        print(f"     Tenant        : {daftar_makanan[i][0]}")
-        print(f"     Lokasi        : {daftar_makanan[i][1]}")
+    for i, makanan in enumerate(daftar_makanan, start=1):
+        print(f"{i}. {'Nama makanan':<12} : {makanan[2]}")
+        print(f"   {'Harga':<12} : {makanan[3]}")
+        print(f"   {'Tenant':<12} : {makanan[0]}")
+        print(f"   {'Lokasi':<12} : {makanan[1]}")
+        print()
 
 
 def hasil_rekomendasi(daftar_makanan: list) -> bool:
@@ -288,10 +366,7 @@ def hasil_rekomendasi(daftar_makanan: list) -> bool:
     Return: True jika user menjawab Y, False jika menjawab N.
     """
     # Membuat tampilan untuk hasil rekomendasi
-    print("===========================")
-    print("Hasil Rekomendasi")
-    print("===========================")
-    print()
+    tampilkan_header("Hasil Rekomendasi")
     print("Berikut Beberapa Pilihan Makananmu:")
     print()
     # Menampilkan daftar rekomendasi makanan
@@ -301,14 +376,14 @@ def hasil_rekomendasi(daftar_makanan: list) -> bool:
     while True:
         # untuk menghilangkan spasi dan mengubahnya menjadi upper case
         checkout = str(
-            input("Apakah Anda ingin memesan untuk besok (Y/N) ?")).strip().upper()
+            input("⚠️ Apakah Anda ingin memesan untuk besok (Y/N) ?")).strip().upper()
         if checkout == "Y":
             checkout = True
             return True
         if checkout == "N":
             return False
         # Peringatan yang muncul ketika input bukan Y atau N
-        print("Pilihan harus berupa Y/N!")
+        print("❌ Pilihan harus berupa Y/N!")
 
 
 def im_feeling_lucky() -> bool:
@@ -317,24 +392,25 @@ def im_feeling_lucky() -> bool:
 
     Return: True jika user menjawab Y, False jika menjawab N.
     """
+    global makanan_lucky_terpilih
+
     makanan_acak = random.choice(
         database)  # memilih satu makanan acak dari list database
+    makanan_lucky_terpilih = makanan_acak
     # membuat tampilan output im feeling lucky
-    print("===========================")
-    print("    I'm Feeling Lucky")
-    print("===========================\n")
+    tampilkan_header("I'm Feeling Lucky")
     print("Makanan siangmu kali ini adalah ........\n")
     # memanggil fungsi menampilkan makanan dengan makanan acak
     menampilkan_makanan([makanan_acak])
     while True:
         jawaban = input(
-            "\nApakah Anda ingin memesan untuk besok (Y/N) ? ").strip().upper()
+            "\n⚠️ Apakah Anda ingin memesan untuk besok (Y/N) ? ").strip().upper()
         if jawaban == "Y":
             return True
         if jawaban == "N":
             return False
         # Memberi tahu bahwa inputan tidak sesuai, dan mengulang loop
-        print("Input tidak valid! Masukkan Y atau N.")
+        print("❌ Input tidak valid! Masukkan Y atau N.")
 
 
 def pemesanan() -> int | None:
@@ -342,10 +418,7 @@ def pemesanan() -> int | None:
 
     Return: nomor slot 1-5, atau None jika user memilih Kembali.
     """
-    print("===========================")
-    print("Pemesanan Makanan")
-    print("===========================")
-    print()
+    tampilkan_header("Pemesanan Makanan")
     print("Pilih Waktu Pengambilan:")
     print("1. 9.00-10.00")
     print("2. 10.00-11.00")
@@ -354,12 +427,96 @@ def pemesanan() -> int | None:
     print("5. 13.00-14.00")
     print("6. Kembali")
     print()
-    try:
-        pilihan = int(input("Masukkan pilihanmu (1-6) = "))
+
+    while True:
+        teks = input("Masukkan pilihanmu (1-6) = ").strip()
+        if not teks.isdigit():
+            print("❌ Pilihan harus berupa angka 1-6.\n")
+            continue
+
+        pilihan = int(teks)
         if validasi_pilihan(pilihan, 5):
             return pilihan
-        elif pilihan == 6:
-            pilihan = None
-            return pilihan
-    except ValueError:
-        print("Pilihan harus berupa angka 1-6")
+        if pilihan == 6:
+            return None
+        print("❌ Pilihan di luar rentang! Masukkan angka 1-6.\n")
+
+
+def konfirmasi_pemesanan(daftar_makanan: list) -> list:
+    """Tampilkan pilihan makanan, konfirmasi satu per satu, dan boleh diulang.
+
+    Return: list entri makanan yang dipesan; list kosong jika user tidak jadi.
+    """
+    pesanan: list = []
+
+    while True:
+        opsi_selesai = len(daftar_makanan) + 1
+
+        tampilkan_header("Konfirmasi Pemesanan")
+        print("Berikut makanan yang bisa Anda pesan:\n")
+        menampilkan_makanan(daftar_makanan)
+        print(f"{opsi_selesai}. Selesai memesan\n")
+
+        teks = input(
+            f"Pilih makanan yang ingin dipesan (1-{opsi_selesai}) = ").strip()
+        if not teks.isdigit():
+            print(f"❌ Input tidak valid! Masukkan angka 1-{opsi_selesai}.\n")
+            continue
+
+        pilihan = int(teks)
+        if not validasi_pilihan(pilihan, opsi_selesai):
+            print(
+                f"❌ Pilihan di luar rentang! Masukkan angka 1-{opsi_selesai}.\n")
+            continue
+
+        if pilihan == opsi_selesai:
+            return pesanan
+
+        makanan = daftar_makanan[pilihan - 1]
+        jeda_halaman()
+        print("Makanan yang Anda pilih:\n")
+        menampilkan_makanan([makanan])
+
+        while True:
+            jawaban = input(
+                "⚠️ Apakah Anda yakin ingin memesan makanan ini (Y/N) ? ").strip().upper()
+            if jawaban == "Y":
+                pesanan.append(makanan)
+                print("✅ Makanan ditambahkan ke pesanan.\n")
+                break
+            if jawaban == "N":
+                print("❌ Pesanan dibatalkan. Silakan pilih makanan lain.\n")
+                break
+            print("❌ Pilihan harus berupa Y/N!")
+
+        if jawaban == "Y":
+            while True:
+                ulang = input(
+                    "⚠️ Apakah ingin memesan makanan lain (Y/N) ? ").strip().upper()
+                if ulang == "Y":
+                    break
+                if ulang == "N":
+                    return pesanan
+                print("❌ Pilihan harus berupa Y/N!")
+
+
+def konfirmasi_akhir_pemesanan(pesanan: list, slot: int) -> bool:
+    """Tampilkan ringkasan pesanan dan minta konfirmasi terakhir.
+
+    Return: True jika user mengonfirmasi pesanan, False jika dibatalkan.
+    """
+    daftar_slot = ["9.00-10.00", "10.00-11.00", "11.00-12.00",
+                   "12.00-13.00", "13.00-14.00"]
+
+    tampilkan_header("Konfirmasi Pemesanan")
+    print("Ringkasan pesanan Anda:\n")
+    menampilkan_makanan(pesanan)
+    print(f"Waktu pengambilan : {daftar_slot[slot - 1]}\n")
+
+    while True:
+        jawaban = input("⚠️ Konfirmasi pemesanan ini (Y/N) ? ").strip().upper()
+        if jawaban == "Y":
+            return True
+        if jawaban == "N":
+            return False
+        print("❌ Pilihan harus berupa Y/N!")
