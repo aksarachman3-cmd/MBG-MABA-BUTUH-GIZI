@@ -14,7 +14,7 @@ MBG (Maba Butuh Gizi) adalah program berbasis terminal yang dibuat untuk memenuh
 - [Cara Kerja](#cara-kerja)
 - [Struktur Proyek](#struktur-proyek)
 - [Tampilan](#tampilan)
-  - [Tanda Status](#tanda-status)
+- [Tanda Status](#tanda-status)
 
 ## Anggota Kelompok
 
